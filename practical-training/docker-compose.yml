@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # База данных MySQL
+  tournament-db:
+    image: mysql:8.0
+    container_name: tournament_mysql_container
+    environment:
+      MYSQL_DATABASE: tournament_db
+      MYSQL_ROOT_PASSWORD: docker_secret_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data_volume:/var/lib/mysql
+    networks:
+      - tournament-network
+
+  # Сервер Spring Boot
+  tournament-app:
+    build: .
+    container_name: tournament_spring_container
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://tournament-db:3306/tournament_db?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=docker_secret_password
+    depends_on:
+      - tournament-db
+    networks:
+      - tournament-network
+
+# Настройка постоянного хранилища для СУБД
+volumes:
+  mysql_data_volume:
+
+# Настройка изолированной виртуальной сети
+networks:
+  tournament-network:
+    driver: bridge
